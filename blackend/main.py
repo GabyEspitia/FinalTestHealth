@@ -4,10 +4,14 @@ import numpy as np
 from fastapi import FastAPI
 from pydantic import BaseModel
 from fastapi.middleware.cors import CORSMiddleware
+import os
+import joblib
+import gdown
+from fastapi import FastAPI
 
-# ============================
+
+
 # IMPORTAR MAPEOS
-# ============================
 
 from .codificacion import (
     mapServices, mapArrests, mapFIPS, mapSubstance,
@@ -16,21 +20,30 @@ from .codificacion import (
 
 
 # CARGA DEL MODELO PKL LOCAL
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+MODEL_DIR = os.path.join(BASE_DIR, "models")
+MODEL_PATH = os.path.join(MODEL_DIR, "modelo_final.pkl")
 
-MODEL_PATH = os.path.join(os.path.dirname(__file__), "models", "modelo_final.pkl")
+# Crear carpeta si no existe
+os.makedirs(MODEL_DIR, exist_ok=True)
 
-
+# Si el modelo NO existe, descargarlo desde Google Drive
 if not os.path.exists(MODEL_PATH):
-    raise Exception(f"No se encontró el modelo en: {MODEL_PATH}")
+    print(" Modelo no encontrado. Descargando desde Google Drive…")
+    file_id = "1DPvGTds57i2CGVMPe0ueMXRK0XFszuZi"  # <<--- TU ID EXACTO
+    url = f"https://drive.google.com/uc?id={file_id}"
+    gdown.download(url, MODEL_PATH, quiet=False)
+    print(" Modelo descargado correctamente.")
 
+# Cargar el modelo completo
 modelos = joblib.load(MODEL_PATH)
+
+# Extraer los dos modelos
 model_bin = modelos["modelo_binario"]
 model_multi = modelos["modelo_multiclase"]
 
-# ============================
-# INICIAR API
-# ============================
 
+# INICIAR API
 app = FastAPI()
 
 # Permitir TODO en local
